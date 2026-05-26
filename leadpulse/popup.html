@@ -46,6 +46,68 @@
 
   .hidden { display: none !important; }
 
+  /* ── License Gate ── */
+  .license-gate {
+    padding: 28px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+  }
+  .license-icon {
+    width: 48px; height: 48px;
+    background: var(--blue-soft);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+  }
+  .license-gate h3 { font-size: 15px; font-weight: 600; color: var(--text); }
+  .license-gate p  { font-size: 12px; color: var(--text-2); line-height: 1.5; margin-bottom: 4px; }
+  .license-input {
+    width: 100%;
+    padding: 10px 13px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-mid);
+    background: var(--surface2);
+    font-size: 13px;
+    font-family: 'SF Mono', 'Fira Mono', monospace;
+    letter-spacing: 0.5px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+    text-align: center;
+    margin-top: 4px;
+  }
+  .license-input:focus { border-color: var(--accent); background: #fff; }
+  .license-input.error { border-color: var(--red); }
+  .license-error {
+    font-size: 11.5px;
+    color: var(--red);
+    min-height: 16px;
+  }
+  .btn-activate {
+    width: 100%;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.15s;
+    margin-top: 2px;
+  }
+  .btn-activate:hover { background: var(--accent-hover); }
+  .btn-activate:disabled { opacity: 0.6; cursor: not-allowed; }
+  .license-footer {
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 2px;
+  }
+  .license-footer a { color: var(--accent); text-decoration: none; }
+
   /* ── Header ── */
   .header {
     display: flex;
@@ -609,6 +671,24 @@
     <span class="brand">LeadPulse</span>
   </div>
   <div class="status-pill" id="status-pill">not started</div>
+</div>
+
+<!-- License Gate -->
+<div id="license-gate" class="hidden">
+  <div class="license-gate">
+    <div class="license-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0071e3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0110 0v4"/>
+      </svg>
+    </div>
+    <h3>Enter your license key</h3>
+    <p>Purchase a key to unlock LeadPulse.<br>You only need to do this once.</p>
+    <input class="license-input" id="license-input" type="text" placeholder="LEAD-XXXX-XXXX-XXXX" spellcheck="false" autocomplete="off">
+    <div class="license-error" id="license-error"></div>
+    <button class="btn-activate" id="btn-activate">Activate</button>
+    <div class="license-footer">Don't have a key? <a href="https://gumroad.com" target="_blank">Get one here</a></div>
+  </div>
 </div>
 
 <!-- Not on Maps -->

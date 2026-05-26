@@ -6,7 +6,124 @@ let filterWebsite = 'any'; // 'any' | 'has' | 'none'
 
 const $ = id => document.getElementById(id);
 
+const SUPABASE_URL = 'https://lgnviquytptqizxhcsxt.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxnbnZpcXV5dHB0cWl6eGhjc3h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3NjgzODEsImV4cCI6MjA5NTM0NDM4MX0.3MBeQDm-LqwnXttxZRJLwrikdVpkmVZzHwHV2vzU8jU';
+
+async function validateKey(key) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/licenses?key=eq.${encodeURIComponent(key)}&select=key,activated,revoked`, {
+    headers: {
+      'apikey': SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+    }
+  });
+  if (!res.ok) throw new Error('Network error');
+  const rows = await res.json();
+  if (!rows.length) return { valid: false, reason: 'Key not found' };
+  if (rows[0].revoked) return { valid: false, reason: 'This key has been revoked' };
+  if (rows[0].activated) return { valid: false, reason: 'Key already activated on another device' };
+  return { valid: true };
+}
+
+async function checkStoredKey(key) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/licenses?key=eq.${encodeURIComponent(key)}&select=key,revoked`, {
+    headers: {
+      'apikey': SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+    }
+  });
+  if (!res.ok) throw new Error('Network error');
+  const rows = await res.json();
+  if (!rows.length) return false;
+  if (rows[0].revoked) return false;
+  return true;
+}
+
+async function activateKey(key) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/licenses?key=eq.${encodeURIComponent(key)}`, {
+    method: 'PATCH',
+    headers: {
+      'apikey': SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=minimal'
+    },
+    body: JSON.stringify({ activated: true, activated_at: new Date().toISOString() })
+  });
+  return res.ok;
+}
+
 async function boot() {
+  const stored = await chrome.storage.local.get('license_key');
+
+  if (stored.license_key) {
+    setStatus('waiting', 'verifying…');
+    try {
+      const still_valid = await checkStoredKey(stored.license_key);
+      if (still_valid) {
+        bootMain();
+        return;
+      } else {
+        // Key revoked or deleted — clear local storage and show gate
+        await chrome.storage.local.remove('license_key');
+      }
+    } catch (err) {
+      // Network error — let them in anyway so offline users aren't locked out
+      bootMain();
+      return;
+    }
+  }
+
+  // Show license gate
+  $('license-gate').classList.remove('hidden');
+  setStatus('waiting', 'license required');
+
+  $('btn-activate').addEventListener('click', async () => {
+    const key = $('license-input').value.trim().toUpperCase();
+    const errorEl = $('license-error');
+    const input = $('license-input');
+    const btn = $('btn-activate');
+
+    if (!key) {
+      errorEl.textContent = 'Please enter your license key.';
+      input.classList.add('error');
+      return;
+    }
+
+    input.classList.remove('error');
+    errorEl.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+
+    try {
+      const result = await validateKey(key);
+      if (!result.valid) {
+        errorEl.textContent = result.reason;
+        input.classList.add('error');
+        btn.disabled = false;
+        btn.textContent = 'Activate';
+        return;
+      }
+
+      const ok = await activateKey(key);
+      if (!ok) throw new Error('Activation failed');
+
+      await chrome.storage.local.set({ license_key: key });
+      $('license-gate').classList.add('hidden');
+      bootMain();
+    } catch (err) {
+      errorEl.textContent = 'Could not connect. Check your internet and try again.';
+      input.classList.add('error');
+      btn.disabled = false;
+      btn.textContent = 'Activate';
+    }
+  });
+
+  $('license-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('btn-activate').click();
+  });
+}
+
+async function bootMain() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const onMaps = tab && tab.url && tab.url.includes('google.com/maps');
 
