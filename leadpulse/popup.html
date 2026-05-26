@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadPulse</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface2: #f5f5f7;
+    --border: rgba(0,0,0,0.08);
+    --border-mid: rgba(0,0,0,0.12);
+    --text: #1d1d1f;
+    --text-2: #6e6e73;
+    --text-3: #aeaeb2;
+    --accent: #0071e3;
+    --accent-hover: #0077ed;
+    --accent-fg: #ffffff;
+    --green: #34c759;
+    --green-soft: #e8f8ed;
+    --red: #ff3b30;
+    --red-soft: #fff1f0;
+    --amber: #ff9f0a;
+    --amber-soft: #fff8ec;
+    --blue-soft: #e8f1fd;
+    --radius-pill: 980px;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow-card: 0 2px 12px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.05);
+    --shadow-btn: 0 1px 3px rgba(0,0,0,0.12);
+  }
+
+  html, body {
+    width: 380px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px 14px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 0.5px solid var(--border-mid);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(145deg, #1a1a1a, #3a3a3c);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    flex-shrink: 0;
+  }
+
+  .brand {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    color: var(--text);
+  }
+
+  .status-pill {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+    background: var(--surface2);
+    color: var(--text-3);
+    border: 0.5px solid var(--border-mid);
+    letter-spacing: -0.1px;
+    transition: all 0.2s ease;
+  }
+
+  .status-pill.ready    { background: var(--green-soft); color: #248a3d; border-color: rgba(52,199,89,0.25); }
+  .status-pill.scanning { background: var(--amber-soft); color: #b36200; border-color: rgba(255,159,10,0.25); }
+  .status-pill.done     { background: var(--blue-soft);  color: #0055b3; border-color: rgba(0,113,227,0.25); }
+  .status-pill.error    { background: var(--red-soft);   color: #c4281c; border-color: rgba(255,59,48,0.25); }
+
+  /* ── Not on Maps ── */
+  .not-maps {
+    padding: 32px 20px;
+    text-align: center;
+    background: var(--bg);
+  }
+
+  .not-maps-icon {
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+
+  .not-maps h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+    letter-spacing: -0.2px;
+  }
+
+  .not-maps p {
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .not-maps a { color: var(--accent); text-decoration: none; font-weight: 500; }
+
+  /* ── Controls ── */
+  .controls {
+    padding: 14px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+
+  .scroll-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 15px;
+  }
+
+  .scroll-label strong {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    display: block;
+    letter-spacing: -0.1px;
+  }
+
+  .scroll-label span {
+    font-size: 11.5px;
+    color: var(--text-3);
+    margin-top: 1px;
+    display: block;
+  }
+
+  /* SF-style toggle */
+  .toggle { position: relative; width: 51px; height: 31px; cursor: pointer; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: #e5e5ea;
+    border-radius: var(--radius-pill);
+    transition: background 0.2s ease;
+  }
+  .toggle input:checked ~ .toggle-track { background: var(--green); }
+  .toggle-thumb {
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 27px; height: 27px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2), 0 1px 2px rgba(0,0,0,0.1);
+    transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+  }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+  .divider { height: 0.5px; background: var(--border); margin: 0 15px; }
+
+  .scroll-count-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 15px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .depth-label { font-weight: 500; white-space: nowrap; letter-spacing: -0.1px; }
+
+  .scroll-count-row input[type="range"] {
+    flex: 1;
+    height: 4px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+
+  .depth-val {
+    min-width: 28px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--accent);
+    font-size: 13px;
+    background: var(--blue-soft);
+    padding: 2px 7px;
+    border-radius: 6px;
+    letter-spacing: -0.2px;
+  }
+
+  /* Apple-style primary button */
+  .btn-scrape {
+    width: 100%;
+    background: var(--accent);
+    color: var(--accent-fg);
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 13px 18px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: -0.2px;
+    transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    box-shadow: 0 2px 8px rgba(0,113,227,0.35);
+  }
+
+  .btn-scrape:hover { background: var(--accent-hover); box-shadow: 0 4px 14px rgba(0,113,227,0.4); }
+  .btn-scrape:active { transform: scale(0.98); box-shadow: 0 1px 4px rgba(0,113,227,0.25); }
+  .btn-scrape:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.65s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Error ── */
+  .error-bar {
+    margin: 0 14px 10px;
+    padding: 11px 14px;
+    background: var(--red-soft);
+    border: 0.5px solid rgba(255,59,48,0.2);
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    color: var(--red);
+    line-height: 1.6;
+  }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 14px;
+    background: rgba(255,255,255,0.6);
+    backdrop-filter: blur(10px);
+    border-top: 0.5px solid var(--border);
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .stat {
+    font-size: 12.5px;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    letter-spacing: -0.1px;
+  }
+
+  .stat strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .export-row { display: flex; gap: 7px; }
+
+  .btn-sm {
+    background: var(--surface);
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+    font-size: 12px;
+    font-family: inherit;
+    font-weight: 500;
+    color: var(--accent);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.13s;
+    box-shadow: var(--shadow-btn);
+    white-space: nowrap;
+    letter-spacing: -0.1px;
+  }
+
+  .btn-sm:hover { background: var(--blue-soft); border-color: rgba(0,113,227,0.2); }
+  .btn-sm svg { width: 12px; height: 12px; }
+
+  /* ── Filter bar ── */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--bg);
+  }
+
+  .filter-input {
+    flex: 1;
+    background: var(--surface);
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-pill);
+    padding: 7px 13px;
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--text);
+    outline: none;
+    transition: all 0.15s;
+    box-shadow: var(--shadow-btn);
+  }
+
+  .filter-input:focus {
+    border-color: rgba(0,113,227,0.4);
+    box-shadow: 0 0 0 3px rgba(0,113,227,0.1);
+  }
+
+  .filter-input::placeholder { color: var(--text-3); }
+
+  .filter-btn {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    border: 0.5px solid var(--border-mid);
+    background: var(--surface);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    box-shadow: var(--shadow-btn);
+    letter-spacing: -0.1px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .filter-btn:hover { background: var(--blue-soft); color: var(--accent); border-color: rgba(0,113,227,0.2); }
+  .filter-btn.has-active { background: var(--accent); color: #fff; border-color: transparent; box-shadow: 0 2px 8px rgba(0,113,227,0.3); }
+
+  /* Filter dropdown panel */
+  .filter-panel-wrap {
+    position: relative;
+  }
+
+  .filter-panel {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.14), 0 2px 8px rgba(0,0,0,0.08);
+    border: 0.5px solid var(--border-mid);
+    padding: 12px 14px;
+    z-index: 100;
+    width: 220px;
+  }
+  .filter-panel.open { display: block; }
+
+  .filter-group {
+    margin-bottom: 12px;
+  }
+  .filter-group:last-child { margin-bottom: 0; }
+
+  .filter-group-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .filter-chip-row {
+    display: flex;
+    gap: 5px;
+  }
+
+  .filter-chip {
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 0.5px solid var(--border-mid);
+    background: var(--surface2);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: all 0.13s;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+  }
+  .filter-chip:hover { background: var(--blue-soft); color: var(--accent); border-color: rgba(0,113,227,0.2); }
+  .filter-chip.active { background: var(--accent); color: #fff; border-color: transparent; }
+  .filter-chip.active-red { background: var(--red); color: #fff; border-color: transparent; }
+
+  .filter-panel-divider {
+    height: 0.5px;
+    background: var(--border);
+    margin: 10px 0;
+  }
+
+  /* ── Results ── */
+  .results-wrap {
+    max-height: 340px;
+    overflow-y: auto;
+    background: var(--bg);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,0,0,0.12) transparent;
+  }
+
+  .results-wrap::-webkit-scrollbar { width: 4px; }
+  .results-wrap::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 2px; }
+
+  .results-inner {
+    padding: 10px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lead-card {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 13px 15px;
+    transition: box-shadow 0.15s, transform 0.15s;
+    border: 0.5px solid var(--border);
+  }
+
+  .lead-card:hover {
+    box-shadow: 0 4px 18px rgba(0,0,0,0.1);
+    transform: translateY(-1px);
+  }
+
+  .lead-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 7px;
+  }
+
+  .lead-name {
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.3;
+    letter-spacing: -0.2px;
+  }
+
+  .cat-badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--surface2);
+    color: var(--text-2);
+    margin-top: 4px;
+    letter-spacing: -0.1px;
+    border: 0.5px solid var(--border-mid);
+  }
+
+  .lead-rating {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #b36200;
+    background: var(--amber-soft);
+    border: 0.5px solid rgba(255,159,10,0.25);
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+    flex-shrink: 0;
+    letter-spacing: -0.1px;
+  }
+
+  .lead-rating .reviews { color: var(--text-3); font-weight: 400; font-size: 10.5px; margin-left: 1px; }
+
+  .lead-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .meta-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-2);
+    min-width: 0;
+  }
+
+  .meta-row svg { width: 12px; height: 12px; color: var(--text-3); flex-shrink: 0; }
+  .meta-row.phone { color: var(--text); font-weight: 500; }
+  .meta-row.website a {
+    color: var(--accent);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 230px;
+    display: inline-block;
+    font-weight: 500;
+  }
+  .meta-row.website a:hover { text-decoration: underline; }
+
+  .lead-actions { display: flex; gap: 6px; }
+
+  .copy-chip {
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    border: 0.5px solid var(--border-mid);
+    background: var(--surface2);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: all 0.13s;
+    letter-spacing: -0.1px;
+    box-shadow: var(--shadow-btn);
+  }
+
+  .copy-chip:hover { background: var(--blue-soft); color: var(--accent); border-color: rgba(0,113,227,0.2); }
+  .copy-chip.copied { background: var(--green-soft); color: #248a3d; border-color: rgba(52,199,89,0.25); }
+
+  /* ── Empty state ── */
+  .empty-state {
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  .empty-icon {
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+  }
+
+  .empty-state h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 5px;
+    letter-spacing: -0.2px;
+  }
+
+  .empty-state p {
+    font-size: 12.5px;
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="17" height="17" viewBox="0 0 16 16" fill="none">
+        <path d="M8 1.5L9.8 5.5H14.5L10.8 8L12.2 13L8 10.5L3.8 13L5.2 8L1.5 5.5H6.2L8 1.5Z" fill="white"/>
+      </svg>
+    </div>
+    <span class="brand">LeadPulse</span>
+  </div>
+  <div class="status-pill" id="status-pill">not started</div>
+</div>
+
+<!-- Not on Maps -->
+<div class="not-maps hidden" id="not-maps">
+  <div class="not-maps-icon">
+    <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="#aeaeb2" stroke-width="1.5">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+    </svg>
+  </div>
+  <h3>Open Google Maps first</h3>
+  <p>Go to <a href="https://www.google.com/maps" target="_blank">Google Maps</a> and search for<br>a business type, then come back.</p>
+</div>
+
+<!-- Main UI -->
+<div id="main-ui" class="hidden">
+
+  <div class="controls">
+
+    <div class="card">
+      <div class="scroll-option">
+        <div class="scroll-label">
+          <strong>Auto-scroll results</strong>
+          <span>Loads more listings before scraping</span>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="scroll-toggle" checked>
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="divider"></div>
+      <div class="scroll-count-row" id="scroll-row">
+        <span class="depth-label">Scroll depth</span>
+        <input type="range" id="scroll-depth" min="3" max="30" value="15" step="1">
+        <span class="depth-val" id="scroll-val">15</span>
+      </div>
+    </div>
+
+    <button class="btn-scrape" id="btn-scrape">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      Scrape this page
+    </button>
+  </div>
+
+  <div class="error-bar hidden" id="error-bar"></div>
+
+  <!-- Stats -->
+  <div class="stats-bar hidden" id="stats-bar">
+    <div class="stat"><strong id="count-num">0</strong> leads found</div>
+    <div class="export-row">
+      <button class="btn-sm" id="btn-copy-all">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy all
+      </button>
+      <button class="btn-sm" id="btn-csv">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter -->
+  <div class="filter-bar hidden" id="filter-bar">
+    <input class="filter-input" id="filter-input" type="text" placeholder="Search leads…">
+    <div class="filter-panel-wrap">
+      <button class="filter-btn" id="filter-btn">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        Filter
+        <span id="filter-active-count" style="display:none; background:rgba(255,255,255,0.35); border-radius:20px; padding:0 5px; font-size:10px;"></span>
+      </button>
+      <div class="filter-panel" id="filter-panel">
+        <div class="filter-group">
+          <div class="filter-group-label">📞 Phone number</div>
+          <div class="filter-chip-row">
+            <div class="filter-chip active" data-group="phone" data-val="any">Any</div>
+            <div class="filter-chip" data-group="phone" data-val="has">Has phone</div>
+            <div class="filter-chip" data-group="phone" data-val="none">No phone</div>
+          </div>
+        </div>
+        <div class="filter-panel-divider"></div>
+        <div class="filter-group">
+          <div class="filter-group-label">🌐 Website</div>
+          <div class="filter-chip-row">
+            <div class="filter-chip active" data-group="website" data-val="any">Any</div>
+            <div class="filter-chip" data-group="website" data-val="has">Has website</div>
+            <div class="filter-chip" data-group="website" data-val="none">No website</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-wrap" id="results-wrap">
+    <div class="results-inner">
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="#aeaeb2" stroke-width="1.5">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+        </div>
+        <h3>Ready to scrape</h3>
+        <p>Hit the button above to pull leads<br>from the current Maps search.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
