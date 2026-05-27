@@ -67,15 +67,24 @@
   }
 
   function parseAddress(el) {
+    // Exclude strings that look like ratings (e.g. "4.9(1,209)") or review counts
+    function looksLikeAddress(txt) {
+      if (!txt || txt.length < 6) return false;
+      if (/^\d[\d.,()]+$/.test(txt)) return false; // pure number/rating
+      if (/^\d\.\d/.test(txt)) return false;        // starts with rating like "4.9"
+      if (!/[a-zA-Z]/.test(txt)) return false;      // must have letters
+      return true;
+    }
+
     const spans = el.querySelectorAll('span.W4Efsd > span.W4Efsd > span');
     for (const span of spans) {
       const txt = span.textContent.trim();
-      if (txt && /\d/.test(txt) && txt.length > 5) return txt;
+      if (looksLikeAddress(txt) && /\d/.test(txt)) return txt;
     }
     const divs = el.querySelectorAll('.W4Efsd');
     for (const div of divs) {
-      const txt = div.textContent.trim();
-      if (/\d{3,}/.test(txt) && txt.length > 8) return txt.split('·')[0].trim();
+      const txt = div.textContent.trim().split('·')[0].trim();
+      if (looksLikeAddress(txt) && /\d{2,}/.test(txt) && txt.length > 8) return txt;
     }
     return '';
   }
